@@ -1,0 +1,13 @@
+# Settings as written by the backend module "Settings": defined settings are
+# stored as flat keys, settings without definition stay in the legacy tree.
+md_saml.mdsamlSpBaseUrl: 'https://settings-editor.local'
+md_saml.saml.debug: true
+md_saml.saml.idp.entityId: 'https://idp.example.com/entity'
+md_saml.be_users.transformationArr.username: 'mail'
+md_saml:
+  be_users:
+    databaseDefaults:
+      usergroup: 3
+      lang: 'de'
+    transformationArr:
+      md_saml_identity: 'http://schemas.microsoft.com/ws/2008/06/identity/claims/primarysid'
