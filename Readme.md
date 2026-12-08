@@ -60,7 +60,7 @@ dependencies:
 
 ```yaml
 md_saml:
-  mdsamlSpBaseUrl: 'https://%env(BASE_DOMAIN)%'
+  mdsamlSpBaseUrl: 'https://www.domain.com'
 
   be_users:
     databaseDefaults:
@@ -76,8 +76,10 @@ md_saml:
 
   saml:
     sp:
-      x509cert: '%env(SAML_SP_X509CERT)%'
-      privateKey: '%env(SAML_SP_PRIVATE_KEY)%'
+      # Path to the PEM files (absolute, relative to the web root or EXT:)
+      x509cert: 'EXT:my_extension/Resources/Private/Saml/sp.crt'
+      # Keep the private key outside of your repository and web root
+      privateKey: '/var/secrets/saml/sp.key'
 
     idp:
       entityId: 'https://auth.myprovider.de/adfs/services/trust'
@@ -88,7 +90,7 @@ md_saml:
         url: 'https://auth.myprovider.de/adfs/ls/'
         # Leave url empty or omit singleLogoutService entirely if your IdP does not support SLO.
 
-      x509cert: '%env(SAML_IDP_X509CERT)%'
+      x509cert: 'EXT:my_extension/Resources/Private/Saml/idp.crt'
 
 baseVariants:
   - condition: 'applicationContext == "Development"'
@@ -100,16 +102,82 @@ baseVariants:
       mdsamlSpBaseUrl: "https://test.domain.com"
 ```
 
-As you can see, you can use either environment variables or `baseVariants` in your configuration in order
-to configure different setups.
+As you can see, you can use `baseVariants` in your configuration in order to
+configure different setups.
 
 ATTENTION<br>
-Somehow, it is not possible to use environment variables in site sets at the moment. So if you want to use env vars, do it in the general site configuration in `<project-root>/config/sites/<identifier>/settings.yaml`. Add following in the settings file:
+Environment variables (`%env()%`) can not be used in site sets: TYPO3 loads the
+`settings.yaml` of a site set without resolving placeholders on purpose. If you
+want to use env vars, do it in the general site configuration in
+`<project-root>/config/sites/<identifier>/settings.yaml`. Add following in the
+settings file:
 
 ```yaml
 md_saml:
   mdsamlSpBaseUrl: '%env(SAML_BASE_DOMAIN)%'
 ```
+
+Please read the next section before you put sensitive values like the private
+key into this file.
+
+#### Editing settings in the backend module "Settings"
+
+All settings of ext:md_saml (except `md_saml.saml.sp.privateKey`) can be edited
+in the backend module `Site Management -> Settings`. Values changed there are
+written to `<project-root>/config/sites/<identifier>/settings.yaml`.
+
+ATTENTION<br>
+Whenever the settings form is saved, TYPO3 rewrites the **complete** file
+`config/sites/<identifier>/settings.yaml` and resolves all `%env()%`
+placeholders in it, also for settings that are not shown in the backend module.
+Afterwards the file contains the plain values of your environment variables,
+and all comments in the file are lost. This is TYPO3 core behaviour and not
+specific to ext:md_saml.
+
+So, in order to keep your private key out of this file, **do not** put the key
+content (or an `%env()%` placeholder with the key content) into
+`config/sites/<identifier>/settings.yaml`. Use one of the following options
+instead:
+
+- **Recommended: use a file path.** `md_saml.saml.sp.privateKey` accepts the
+  path to the PEM file (absolute, relative to the web root or `EXT:`). A path is
+  no secret, so it does not matter if it ends up in the file:
+
+  ```yaml
+  md_saml:
+    saml:
+      sp:
+        privateKey: '/var/secrets/saml/sp.key'
+  ```
+
+  If the path differs between environments, you can also use a placeholder,
+  e.g. `privateKey: '%env(SAML_SP_PRIVATE_KEY_FILE)%'`, as long as the variable
+  only holds the path.
+
+- **Use an event listener.** Set the key in a listener for
+  `Mediadreams\MdSaml\Event\AfterSettingsAreProcessedEvent`. Paths are resolved
+  before this event is dispatched, so the value must be the raw base64 content
+  (no `-----BEGIN/END-----` headers, no line breaks):
+
+  ```php
+  use Mediadreams\MdSaml\Event\AfterSettingsAreProcessedEvent;
+  use TYPO3\CMS\Core\Attribute\AsEventListener;
+
+  #[AsEventListener('my-extension/md-saml-private-key')]
+  final class SetSamlPrivateKey
+  {
+      public function __invoke(AfterSettingsAreProcessedEvent $event): void
+      {
+          $settings = $event->getSettings();
+          $settings['saml']['sp']['privateKey']
+              = (string)getenv('SAML_SP_PRIVATE_KEY');
+          $event->setSettings($settings);
+      }
+  }
+  ```
+
+If you do not want anybody to save the settings in the backend module at all,
+restrict the access to the module for your backend users.
 
 General information on site sets can be found
 [here](https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/SiteHandling/SiteSets.html).
