@@ -1,3 +1,10 @@
+# Version 5.2.0 (2026-12-08)
+
+- [FEATURE] Make settings editable in backend module "Settings". Thanks to [Stefan Neufeind](https://github.com/neufeind) for contributing this feature at [#80](https://github.com/cdaecke/md_saml/pull/80)
+
+All changes
+https://github.com/cdaecke/md_saml/compare/5.1.3...5.2.0
+
 # Version 5.1.3 (2026-09-10)
 
 - [FEATURE] add `md_saml_identity` for matching existing users independent of username. Thanks to [Tobias Kapplmüller](https://github.com/siwa-tkapplmueller) for reporting at [#78](https://github.com/cdaecke/md_saml/issues/78)
