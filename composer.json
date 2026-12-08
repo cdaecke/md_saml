@@ -127,7 +127,7 @@
 			"@composer global require typo3/tailor"
 		],
 		"deploy:ter:upload": [
-			"composer global exec -v -- tailor ter:publish --comment \"$(git tag -l --format='%(contents)' $TAG)\" $TAG"
+			"COMMENT=\"$(git tag -l --format='%(contents)' \"$TAG\")\"; composer global exec -v -- tailor ter:publish \"$TAG\" --comment=\"${COMMENT:-Release $TAG}\""
 		],
 		"fix:composer:normalize": "@composer normalize --no-check-lock",
 		"fix:php": [
